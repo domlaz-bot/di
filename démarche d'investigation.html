@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRPE Techno - Quiz Interactif</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+        .drag-item { cursor: grab; transition: all 0.2s; }
+        .drag-item:active { cursor: grabbing; }
+        .drop-zone.over { background-color: #e2e8f0; border-color: #3b82f6; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+ 
+    <div class="max-w-3xl mx-auto px-4 py-12">
+<h1 class="text-3xl font-extrabold text-slate-900 text-center mb-8">CRPE Techno - Quiz Interactif</h1>
+<!-- Barre de progression -->
+<div class="mb-8">
+<div class="flex justify-between text-xs font-bold text-slate-500 uppercase mb-2">
+<span id="progress-text">Question 1 sur 11</span>
+<span id="score-text">Score : 0</span>
+</div>
+<div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+<div id="progress-bar" class="bg-blue-600 h-full transition-all duration-500" style="width: 0%"></div>
+</div>
+</div>
+ 
+        <!-- Conteneur principal -->
+<div id="app-container" class="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 md:p-10 min-h-[450px]">
+<!-- Le contenu sera injecté ici par JS -->
+</div>
+</div>
+ 
+    <script>
+        const stepsData = [
+            { id: 1, label: "Situation déclenchante" },
+            { id: 2, label: "Hypothèses" },
+            { id: 3, label: "Recherches (Expérimentation, Modélisation...)" },
+            { id: 4, label: "Résultats" },
+            { id: 5, label: "Validation ou non de l'hypothèse" },
+            { id: 6, label: "Structuration du savoir" }
+        ];
+ 
+        const questions = [
+            {
+                type: "dragdrop",
+                title: "Chronologie de la démarche",
+                instruction: "Ordonnez les étapes de la démarche d'investigation selon le schéma officiel.",
+                hint: "Tout commence par un étonnement (situation déclenchante) et finit par la fixation de la connaissance (structuration).",
+                explanation: "<strong>Apport de connaissances :</strong> Cette chronologie assure la cohérence pédagogique. La phase de 'Recherches' est le cœur de l'activité élève. La 'Structuration' est indispensable pour transformer une activité de découverte en un savoir stabilisé."
+            },
+            {
+                type: "qcm",
+                question: "En technologie, lequel de ces modes de recherche est privilégié pour comprendre un mécanisme interne invisible ?",
+                options: ["L'observation directe", "La modélisation (maquette)", "L'enquête par questionnaire", "Le récit historique"],
+                correct: 1,
+                hint: "Pensez à ce qui permet de reproduire le fonctionnement réel à une échelle manipulable.",
+                explanation: "<strong>Focus Didactique :</strong> La modélisation est une activité de recherche majeure en technologie. Contrairement à l'observation, la maquette permet de tester des hypothèses de mouvements ou de flux d'énergie."
+            },
+            {
+                type: "qcm",
+                question: "Que signifie 'l'étayage' de l'enseignant lors des recherches ?",
+                options: ["Donner la solution aux groupes en difficulté.", "Laisser les élèves totalement autonomes sans intervenir.", "Aider à formuler ou à manipuler sans faire à la place de l'élève.", "Évaluer par une note la qualité de la manipulation."],
+                correct: 2,
+                hint: "C'est un terme de Bruner qui évoque une 'échafaudage'.",
+                explanation: "<strong>Leçon de pédagogie :</strong> L'étayage consiste à maintenir l'engagement de l'élève et à souligner les points critiques sans faire le travail à sa place."
+            },
+            {
+                type: "qcm",
+                question: "Quelle phase permet de passer des constats particuliers à une loi générale ?",
+                options: ["La situation déclenchante", "L'émission d'hypothèses", "La structuration du savoir", "La confrontation des résultats"],
+                correct: 2,
+                hint: "C'est le moment où l'on écrit la 'leçon'.",
+                explanation: "<strong>Institutionnalisation :</strong> La structuration permet de décontextualiser les observations faites pendant l'expérience pour aboutir à une règle générale."
+            },
+            {
+                type: "qcm",
+                question: "Un élève propose une hypothèse scientifiquement fausse. Quelle doit être la réaction de l'enseignant ?",
+                options: ["La rejeter immédiatement pour ne pas induire les autres.", "L'accepter comme une proposition à vérifier par l'investigation.", "L'ignorer et passer à un autre élève.", "Donner tout de suite la bonne réponse."],
+                correct: 1,
+                hint: "La démarche d'investigation se base sur la validation ou l'infirmation.",
+                explanation: "<strong>Statut de l'erreur :</strong> Au CRPE, l'erreur est un outil pédagogique. Une hypothèse fausse est utile car son infirmation par l'expérience est souvent plus marquante."
+            },
+            {
+                type: "qcm",
+                question: "Dans le dossier du CRPE, quel est le but premier de la 'situation déclenchante' ?",
+                options: ["Vérifier les pré-requis du cours précédent.", "Faire manipuler les élèves le plus vite possible.", "Susciter le questionnement et le conflit cognitif.", "Établir un classement des élèves."],
+                correct: 2,
+                hint: "Elle doit 'accrocher' l'élève et le mettre face à un problème.",
+                explanation: "<strong>Conception de séance :</strong> La situation déclenchante doit poser un 'problème technique'. Elle doit être motivante et proche du quotidien de l'élève."
+            },
+            {
+                type: "qcm",
+                question: "La 'démarche technologique' diffère de la 'démarche scientifique' car elle vise surtout à :",
+                options: ["Comprendre des phénomènes naturels.", "Répondre à un besoin ou fabriquer un objet.", "Apprendre par cœur des noms de composants.", "Utiliser uniquement des outils numériques."],
+                correct: 1,
+                hint: "Sciences = Pourquoi ? / Technologie = Comment faire ?",
+                explanation: "<strong>Épistémologie :</strong> La technologie étudie les objets artificiels. Son objectif est l'action sur le monde pour répondre à un besoin humain."
+            },
+            {
+                type: "qcm",
+                question: "Quelle est la place du cahier d'expériences dans la démarche ?",
+                options: ["Uniquement pour recopier la leçon finale.", "Un support personnel pour noter essais, erreurs et schémas.", "Un document réservé à l'évaluation de l'orthographe.", "Il est inutile en technologie."],
+                correct: 1,
+                hint: "Il sert de mémoire au travail de l'élève.",
+                explanation: "<strong>Outils de l'élève :</strong> Le cahier d'expériences est un outil de réflexion où l'élève dessine ses schémas, note ses mesures et compare ses hypothèses."
+            },
+            {
+                type: "qcm",
+                question: "Lors d'une séance, les élèves obtiennent des résultats contradictoires. Que faire ?",
+                options: ["Trancher en donnant la 'vraie' réponse.", "Organiser un débat pour analyser les causes des différences.", "Recommencer soi-même l'expérience au bureau.", "Dire que les élèves se sont trompés."],
+                correct: 1,
+                hint: "C'est la phase de 'confrontation'.",
+                explanation: "<strong>Pratique de classe :</strong> Le désaccord entre élèves est une opportunité didactique pour analyser pourquoi les résultats diffèrent (erreurs de mesure, etc.)."
+            },
+            {
+                type: "qcm",
+                question: "Le cycle 3 (CM1, CM2, 6ème) est le cycle de :",
+                options: ["Les apprentissages fondamentaux", "Le cycle de consolidation", "Les apprentissages premiers", "Le cycle des approfondissements"],
+                correct: 1,
+                hint: "Il fait le pont entre l'école et le collège.",
+                explanation: "<strong>Système Éducatif :</strong> Le Cycle 3 est celui de la 'Consolidation', favorisant une continuité entre le primaire et le secondaire."
+            },
+            {
+                type: "qcm",
+                question: "Qu'est-ce qu'une investigation par 'recherche documentaire' ?",
+                options: ["Inventer une solution imaginaire.", "Chercher dans des sources fiables des réponses déjà établies.", "Interroger un camarade de classe.", "Recopier une définition."],
+                correct: 1,
+                hint: "On l'utilise quand on ne peut pas tester par soi-même.",
+                explanation: "<strong>Modes d'investigation :</strong> Utilisée quand l'expérimentation est impossible (trop dangereux, trop lent, trop grand)."
+            }
+        ];
+ 
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let draggedItem = null;
+ 
+        const container = document.getElementById('app-container');
+ 
+        function renderCurrentPage() {
+            const question = questions[currentQuestionIndex];
+            updateProgress();
+ 
+            container.innerHTML = `
+<div class="fade-in">
+<h2 class="text-2xl font-bold text-slate-900 mb-6">${question.type === 'dragdrop' ? question.title : question.question}</h2>
+<div id="question-content" class="mb-8"></div>
+<div id="hint-box" class="hidden mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm italic"></div>
+<div id="feedback-box" class="hidden mb-8 p-6 rounded-xl border"></div>
+<div class="flex flex-wrap gap-4 items-center">
+<button id="main-btn" onclick="validateAction()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition shadow-lg shadow-blue-200 active:scale-95">Valider</button>
+<button id="hint-btn" onclick="toggleHint()" class="text-slate-500 hover:text-blue-600 font-medium px-4 py-2 text-sm border border-slate-200 rounded-lg transition">Besoin d'un indice ?</button>
+<button id="next-btn" onclick="nextQuestion()" class="hidden bg-slate-900 hover:bg-black text-white font-bold py-3 px-8 rounded-xl transition shadow-lg active:scale-95">Question suivante →</button>
+</div>
+</div>`;
+ 
+            if (question.type === 'dragdrop') {
+                renderDragDrop(question);
+            } else {
+                renderQCM(question);
+            }
+        }
+ 
+        function renderDragDrop(q) {
+            const content = document.getElementById('question-content');
+            content.innerHTML = `
+<p class="text-slate-600 mb-6 font-medium">${q.instruction}</p>
+<div id="drag-items" class="flex flex-wrap gap-2 mb-8 p-4 bg-slate-50 rounded-xl border-2 border-dashed border-slate-300 min-h-[80px]"></div>
+<div id="drop-zones" class="space-y-3"></div>
+            `;
+ 
+            const shuffled = [...stepsData].sort(() => Math.random() - 0.5);
+            shuffled.forEach(step => {
+                const item = document.createElement('div');
+                item.className = 'drag-item bg-white border-2 border-blue-200 px-4 py-3 rounded-lg shadow-sm text-sm font-bold text-blue-800 hover:border-blue-500 hover:bg-blue-50';
+                item.innerText = step.label;
+                item.draggable = true;
+                item.dataset.id = step.id;
+                item.addEventListener('dragstart', handleDragStart);
+                document.getElementById('drag-items').appendChild(item);
+            });
+ 
+            stepsData.forEach((_, i) => {
+                const zone = document.createElement('div');
+                zone.className = 'drop-zone flex items-center p-2 bg-white rounded-xl border-2 border-slate-100 min-h-[64px] transition-colors';
+                zone.innerHTML = `<span class="text-slate-400 font-bold mr-4 w-6 text-center">#${i+1}</span><div class="flex-1 target-area min-h-[48px] rounded-lg"></div>`;
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('dragleave', handleDragLeave);
+                zone.addEventListener('drop', handleDrop);
+                document.getElementById('drop-zones').appendChild(zone);
+            });
+        }
+ 
+        function renderQCM(q) {
+            const content = document.getElementById('question-content');
+            content.innerHTML = `<div class="grid grid-cols-1 gap-3">
+                ${q.options.map((opt, i) => `
+<label class="group flex items-center p-4 border-2 border-slate-100 rounded-xl hover:border-blue-300 hover:bg-blue-50 cursor-pointer transition">
+<input type="radio" name="q" value="${i}" class="w-5 h-5 accent-blue-600">
+<span class="ml-4 text-slate-700 font-semibold group-hover:text-blue-900">${opt}</span>
+</label>
+                `).join('')}
+</div>`;
+        }
+ 
+        function validateAction() {
+            const q = questions[currentQuestionIndex];
+            const feedbackBox = document.getElementById('feedback-box');
+            let isCorrect = false;
+ 
+            if (q.type === 'dragdrop') {
+                const zones = document.querySelectorAll('.drop-zone');
+                let count = 0;
+                zones.forEach((z, i) => {
+                    const item = z.querySelector('.drag-item');
+                    if (item && parseInt(item.dataset.id) === i + 1) count++;
+                });
+                isCorrect = (count === stepsData.length);
+            } else {
+                const selected = document.querySelector('input[name="q"]:checked');
+                if (!selected) return;
+                isCorrect = parseInt(selected.value) === q.correct;
+            }
+ 
+            if (isCorrect) score++;
+ 
+            feedbackBox.innerHTML = `
+<div class="flex items-start">
+<div class="text-3xl mr-4">${isCorrect ? '✅' : '❌'}</div>
+<div>
+<p class="font-black text-xl mb-2 ${isCorrect ? 'text-green-800' : 'text-red-800'}">
+                            ${isCorrect ? 'Excellent !' : 'Oups, ce n\'est pas tout à fait ça.'}
+</p>
+<p class="text-slate-700 text-sm leading-relaxed">${q.explanation}</p>
+</div>
+</div>
+            `;
+            feedbackBox.className = `block mb-8 p-6 rounded-xl border-2 ${isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`;
+            feedbackBox.classList.remove('hidden');
+ 
+            document.getElementById('main-btn').classList.add('hidden');
+            document.getElementById('hint-btn').classList.add('hidden');
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+            document.getElementById('score-text').innerText = `Score : ${score}`;
+        }
+ 
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                renderCurrentPage();
+            } else {
+                renderFinalScore();
+            }
+        }
+ 
+        function renderFinalScore() {
+            const percent = Math.round((score / questions.length) * 100);
+            let message = percent >= 70 ? "Bravo ! Vous maîtrisez la didactique technologique." : "Encore un peu de révisions et vous serez au top !";
+            container.innerHTML = `
+<div class="text-center py-8 fade-in">
+<div class="text-7xl mb-6">🎓</div>
+<h2 class="text-3xl font-black mb-2 text-slate-900">Quiz Terminé !</h2>
+<p class="text-slate-500 mb-8">${message}</p>
+<div class="text-5xl font-black text-blue-600 mb-2">${score} / ${questions.length}</div>
+<div class="text-sm font-bold text-slate-400 mb-8 uppercase tracking-widest">Réussite : ${percent}%</div>
+<div class="max-w-xs mx-auto mb-10 bg-slate-100 h-4 rounded-full overflow-hidden shadow-inner">
+<div class="bg-blue-600 h-full transition-all duration-1000" style="width: ${percent}%"></div>
+</div>
+<button onclick="location.reload()" class="bg-slate-900 text-white font-bold py-4 px-12 rounded-xl hover:bg-black transition shadow-lg active:scale-95">Recommencer le Quiz</button>
+</div>
+            `;
+            updateProgress(true);
+        }
+ 
+        function toggleHint() {
+            const box = document.getElementById('hint-box');
+            box.innerText = questions[currentQuestionIndex].hint;
+            box.classList.toggle('hidden');
+        }
+ 
+        function updateProgress(full = false) {
+            const p = full ? 100 : (currentQuestionIndex / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = p + '%';
+            document.getElementById('progress-text').innerText = full ? 'Terminé' : `Question ${currentQuestionIndex + 1} sur ${questions.length}`;
+        }
+ 
+        function handleDragStart(e) {
+            draggedItem = this;
+            e.dataTransfer.setData('text/plain', this.dataset.id);
+            this.classList.add('opacity-50');
+        }
+ 
+        function handleDragOver(e) {
+            e.preventDefault();
+            this.classList.add('over');
+        }
+ 
+        function handleDragLeave() {
+            this.classList.remove('over');
+        }
+ 
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('over');
+            if (draggedItem) draggedItem.classList.remove('opacity-50');
+            const target = this.querySelector('.target-area');
+            if (target.children.length > 0) {
+                document.getElementById('drag-items').appendChild(target.children[0]);
+            }
+            target.appendChild(draggedItem);
+        }
+ 
+        window.onload = renderCurrentPage;
+</script>
+</body>
+</html>
